@@ -1,0 +1,3 @@
+obj\Debug\net8.0\Protos/Risk.cs \
+obj\Debug\net8.0\Protos/RiskGrpc.cs: C:/Users/Guilherme/.nuget/packages/grpc.tools/2.57.0/build/native/include/google/protobuf/timestamp.proto\
+ Protos/risk.proto

@@ -1,0 +1,77 @@
+﻿extensions:
+  health_check:
+  zpages:
+    endpo int: :55679
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+      http:
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 50
+    spike_limit_percentage: 30
+  batch:
+  attributes:
+    actions:
+      - key: region
+        value: west
+        action: insert
+        
+#  probabilistic_sampler:
+#    hash_seed: 42
+#    sampling_percentage: 50  
+  
+  tail_sampling:
+    decision_wait: 10s
+    expected_new_traces_per_sec: 10
+    policies:
+      - name: string_attribute_policy
+        type: string_attribute
+        string_attribute:
+          key: http.route
+          values:
+            - ^\/healthz$
+          enabled_regex_matching: true
+          invert_match: true
+        
+exporters:
+  debug:
+  otlp/jaeger:
+    endpoint: "${JAEGER_ENDPOINT}"
+    tls:
+      insecure: true
+  prometheus:
+    endpoint: "0.0.0.0:8889"
+  loki:
+    endpoint: http://loki:3100/loki/api/v1/push
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers:
+        - otlp
+      processors: [memory_limiter, attributes, batch, tail_sampling]
+      exporters:
+        - debug
+        - otlp/jaeger
+    metrics:
+      receivers:
+        - otlp
+      processors: [memory_limiter, batch]
+      exporters:
+        - debug
+        - prometheus
+    logs:
+      receivers: [otlp]
+      processors: []
+      exporters: [debug, loki]
+
+  extensions:
+    - health_check
+    - zpages
